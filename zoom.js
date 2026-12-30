@@ -9,6 +9,7 @@
   var count = document.getElementById('viewer-count');
   var button = function (name) { return viewer.querySelector('[data-do="' + name + '"]'); };
   var at = 0;
+  var opened = 0; // when
   var from = null; // the picture that was pressed gets the focus back
 
   function size(big) {
@@ -31,6 +32,7 @@
     viewer.hidden = false;
     document.documentElement.classList.add('viewing');
     button('close').focus();
+    opened = performance.now();
     window.history.pushState({ viewer: true }, ''); // so Back on a phone closes the picture, not the page
   }
   function hide() {
@@ -47,6 +49,7 @@
   if (links.length < 2) { button('back').hidden = true; button('next').hidden = true; }
   window.addEventListener('popstate', hide);
   viewer.addEventListener('click', function (e) {
+    if (performance.now() - opened < 400) return; // the second tap of a double tap on the picture
     var pressed = e.target.closest('button');
     if (!pressed) { if (e.target === image) size(!viewer.classList.contains('big')); else if (e.target !== caption) close(); return; }
     var what = pressed.getAttribute('data-do');
