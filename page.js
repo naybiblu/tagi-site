@@ -31,18 +31,6 @@
   each(document.querySelectorAll('a[href^="#"]'), function (link) { link.addEventListener('click', function () { setTimeout(reveal); }); });
   reveal();
 
-  // The buttons at the bottom go away while you scroll down, so they do not cover the text. Scroll up a little to see them.
-  var buttons = document.querySelector('.fixed-buttons');
-  var before = window.pageYOffset;
-  function hide() {
-    var y = Math.max(0, window.pageYOffset);
-    var end = window.innerHeight + y >= page.scrollHeight - 8;
-    if (end || y < before - 6) buttons.classList.remove('away');
-    else if (y > before + 6) buttons.classList.add('away');
-    else return;
-    before = y;
-  }
-
   // In the list on the left, the part you are reading is marked.
   var list = document.querySelector('.legal .wide');
   var links = list ? Array.prototype.slice.call(list.querySelectorAll('a')) : [];
@@ -67,15 +55,15 @@
     if (row.top < box.top + 16 || row.bottom > box.bottom - 16) list.scrollTop += row.top - box.top - box.height / 2;
   }
 
-  var waiting = false;
-  function moved() {
-    if (waiting) return;
-    waiting = true;
-    window.requestAnimationFrame(function () { waiting = false; if (buttons) hide(); if (list) mark(); });
-  }
-  window.addEventListener('scroll', moved, { passive: true });
-  window.addEventListener('resize', moved);
   if (list) {
+    var waiting = false;
+    var moved = function () {
+      if (waiting) return;
+      waiting = true;
+      window.requestAnimationFrame(function () { waiting = false; mark(); });
+    };
+    window.addEventListener('scroll', moved, { passive: true });
+    window.addEventListener('resize', moved);
     var choose = function () { links.forEach(function (link, i) { if (link.hash === window.location.hash) chosen = i; }); mark(); };
     links.forEach(function (link, i) { link.addEventListener('click', function () { chosen = i; mark(); }); });
     ['wheel', 'touchmove', 'keydown', 'mousedown'].forEach(function (name) { window.addEventListener(name, function () { chosen = -1; }, { passive: true }); });
