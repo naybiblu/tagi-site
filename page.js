@@ -73,4 +73,35 @@
 
   // On paper, nothing is closed.
   window.addEventListener('beforeprint', function () { each(document.querySelectorAll('.rare details, .folds details'), function (fold) { fold.open = true; }); });
+
+  // Ko-fi's Tip Me button. It loads last and only with internet, so the page never waits for it.
+  // It sits at the bottom left, clear of the buttons on the right, and steps aside while a picture is open.
+  var tipParts = '.floatingchat-container-wrap, .floatingchat-container-wrap-mobi, .floating-chat-kofi-popup-iframe, .floating-chat-kofi-popup-iframe-mobi';
+  var tipLook = document.createElement('style');
+  tipLook.textContent = '.floatingchat-container-wrap, .floatingchat-container-wrap-mobi { pointer-events: none; }'
+    + ' .floatingchat-container, .floatingchat-container-mobi { pointer-events: auto; }' // only the button takes clicks, not the strip around it
+    + ' @media (min-width: 900px) { .tip .legal .wide { max-height: calc(100vh - 9rem); } }' // the list on the left ends above the button
+    + ' .tip .rock { padding-bottom: 6rem; }' // so do the links at the end of the page
+    + ' @media print { ' + tipParts + ' { display: none !important; } }';
+  document.head.appendChild(tipLook);
+  // In its own rule: a browser that does not know :has() skips the whole rule.
+  try { tipLook.sheet.insertRule('html:has(#viewer:not([hidden])) :is(' + tipParts + ') { display: none !important; }', tipLook.sheet.cssRules.length); } catch (e) { /* the button stays */ }
+  var tip = function () {
+    var script = document.createElement('script');
+    script.src = 'https://storage.ko-fi.com/cdn/scripts/overlay-widget.js';
+    script.async = true;
+    script.onload = function () {
+      if (!window.kofiWidgetOverlay) return;
+      window.kofiWidgetOverlay.draw('naybiblu', {
+        'type': 'floating-chat',
+        'floating-chat.donateButton.text': 'Tip Me',
+        'floating-chat.donateButton.background-color': '#794bc4',
+        'floating-chat.donateButton.text-color': '#fff'
+      });
+      page.classList.add('tip');
+    };
+    document.body.appendChild(script);
+  };
+  if (navigator.onLine === false) window.addEventListener('online', tip, { once: true });
+  else tip();
 }());
