@@ -74,6 +74,36 @@
   // On paper, nothing is closed.
   window.addEventListener('beforeprint', function () { each(document.querySelectorAll('.rare details, .folds details'), function (fold) { fold.open = true; }); });
 
+  // The video plays where its picture is. Nothing of it loads before it is pressed.
+  var film = document.querySelector('a.film');
+  if (film) film.addEventListener('click', function (e) {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    var tall = window.matchMedia(film.querySelector('source').media).matches;
+    var box = document.createElement('div');
+    var video = document.createElement('video');
+    var words = document.createElement('track');
+    box.className = tall ? 'film film-tall' : 'film';
+    video.width = tall ? 720 : 1280;
+    video.height = tall ? 1280 : 720;
+    video.controls = true;
+    video.setAttribute('playsinline', ''); // on an iPhone too, it stays in the page
+    video.setAttribute('aria-label', film.getAttribute('aria-label').replace('Play the video: ', ''));
+    video.poster = film.querySelector('img').currentSrc;
+    video.src = film.getAttribute(tall ? 'data-tall' : 'href');
+    words.kind = 'captions';
+    words.srclang = 'fil';
+    words.label = 'Tagalog';
+    words.src = film.getAttribute('data-captions');
+    video.appendChild(words);
+    box.appendChild(video);
+    ['play', 'pause', 'ended'].forEach(function (name) { video.addEventListener(name, function () { page.classList.toggle('watching', !video.paused && !video.ended); }); });
+    film.parentNode.replaceChild(box, film);
+    video.focus({ preventScroll: true });
+    var started = video.play();
+    if (started) started.catch(function () {}); // then its own play button is there
+  });
+
   // Ko-fi's Tip Me button. It loads last and only with internet, so the page never waits for it.
   // It sits at the bottom left, clear of the buttons on the right, and steps aside while a picture is open.
   var tipParts = '.floatingchat-container-wrap, .floatingchat-container-wrap-mobi, .floating-chat-kofi-popup-iframe, .floating-chat-kofi-popup-iframe-mobi';
@@ -82,6 +112,7 @@
     + ' .floatingchat-container, .floatingchat-container-mobi { pointer-events: auto; }' // only the button takes clicks, not the strip around it
     + ' @media (min-width: 900px) { .tip .legal .wide { max-height: calc(100vh - 9rem); } }' // the list on the left ends above the button
     + ' .tip .rock { padding-bottom: 6rem; }' // so do the links at the end of the page
+    + ' .watching :is(' + tipParts + ') { visibility: hidden !important; }' // and it is not on top of a video that plays
     + ' @media print { ' + tipParts + ' { display: none !important; } }';
   document.head.appendChild(tipLook);
   // In its own rule: a browser that does not know :has() skips the whole rule.
