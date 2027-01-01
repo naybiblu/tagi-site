@@ -85,7 +85,7 @@
     + ' @media print { ' + tipParts + ' { display: none !important; } }';
   document.head.appendChild(tipLook);
   // In its own rule: a browser that does not know :has() skips the whole rule.
-  try { tipLook.sheet.insertRule('html:has(#viewer:not([hidden])) :is(' + tipParts + ') { display: none !important; }', tipLook.sheet.cssRules.length); } catch (e) { /* the button stays */ }
+  try { tipLook.sheet.insertRule('html:has(#viewer:not([hidden])) :is(' + tipParts + ') { display: none !important; }', tipLook.sheet.cssRules.length); } catch (e) { /* the button stays */ } // eslint-disable-line no-unused-vars -- old browsers need the name
   var tip = function () {
     var script = document.createElement('script');
     script.src = 'https://storage.ko-fi.com/cdn/scripts/overlay-widget.js';
