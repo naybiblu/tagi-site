@@ -144,6 +144,15 @@
     var open = video.requestFullscreen || video.webkitRequestFullscreen;
     [video.play(), open && open.call(video)].forEach(function (asked) { if (asked && asked.catch) asked.catch(function () {}); }); // then it is in the page, with its own play button
   });
+  // Like "Press start" in an old game, the words on the picture blink a few times when they come into view.
+  if (film && window.IntersectionObserver) {
+    var eye = new window.IntersectionObserver(function (seen) {
+      if (!seen[seen.length - 1].isIntersecting) return;
+      film.classList.add('film-seen');
+      eye.disconnect();
+    }, { threshold: 0.9 });
+    eye.observe(film.querySelector('.film-start'));
+  }
 
   // Ko-fi's Tip Me button. It loads last and only with internet, so the page never waits for it.
   // It sits at the bottom left, clear of the buttons on the right, and steps aside while a picture is open.
