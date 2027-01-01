@@ -97,21 +97,37 @@
   // On paper, nothing is closed.
   window.addEventListener('beforeprint', function () { each(document.querySelectorAll('.rare details, .folds details'), function (fold) { fold.open = true; }); });
 
-  // The video plays where its picture is. Nothing of it loads before it is pressed.
+  // The video opens in full screen when its picture is pressed, and nothing of it loads before. When it ends, or someone leaves full
+  // screen, the picture is back. Where full screen is not allowed, the video plays in the place of its picture.
   var film = document.querySelector('a.film');
   if (film) film.addEventListener('click', function (e) {
     if (e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.preventDefault();
-    var tall = window.matchMedia(film.querySelector('source').media).matches;
+    var tall = window.matchMedia('(orientation: portrait)').matches && window.screen.height > window.screen.width;
     var box = document.createElement('div');
-    var video = document.createElement('video');
+    var video = document.createElement('video'); // without playsinline, so an iPhone opens it in full screen by itself
     var words = document.createElement('track');
+    var wasFull = false;
+    var full = function () { return document.fullscreenElement || document.webkitFullscreenElement; };
+    var changed = function () { if (full()) wasFull = true; else if (wasFull) close(); };
+    var changes = ['fullscreenchange', 'webkitfullscreenchange'];
+    function close() {
+      if (!box.parentNode) return;
+      changes.forEach(function (name) { document.removeEventListener(name, changed); });
+      if (full()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else if (video.webkitDisplayingFullscreen) video.webkitExitFullscreen();
+      box.parentNode.replaceChild(film, box);
+      video.pause();
+      video.removeAttribute('src'); // what is not loaded yet stays unloaded
+      video.load();
+      page.classList.remove('watching');
+      film.focus({ preventScroll: true });
+    }
     box.className = tall ? 'film film-tall' : 'film';
     video.width = tall ? 720 : 1280;
     video.height = tall ? 1280 : 720;
     video.controls = true;
-    video.setAttribute('playsinline', ''); // on an iPhone too, it stays in the page
-    video.setAttribute('aria-label', film.getAttribute('aria-label').replace('Play the video: ', ''));
+    video.setAttribute('aria-label', film.getAttribute('data-name'));
     video.poster = film.querySelector('img').currentSrc;
     video.src = film.getAttribute(tall ? 'data-tall' : 'href');
     words.kind = 'captions';
@@ -120,11 +136,13 @@
     words.src = film.getAttribute('data-captions');
     video.appendChild(words);
     box.appendChild(video);
-    ['play', 'pause', 'ended'].forEach(function (name) { video.addEventListener(name, function () { page.classList.toggle('watching', !video.paused && !video.ended); }); });
+    ['play', 'pause'].forEach(function (name) { video.addEventListener(name, function () { page.classList.toggle('watching', !video.paused); }); });
+    ['ended', 'webkitendfullscreen'].forEach(function (name) { video.addEventListener(name, close); });
+    changes.forEach(function (name) { document.addEventListener(name, changed); });
     film.parentNode.replaceChild(box, film);
     video.focus({ preventScroll: true });
-    var started = video.play();
-    if (started) started.catch(function () {}); // then its own play button is there
+    var open = video.requestFullscreen || video.webkitRequestFullscreen;
+    [video.play(), open && open.call(video)].forEach(function (asked) { if (asked && asked.catch) asked.catch(function () {}); }); // then it is in the page, with its own play button
   });
 
   // Ko-fi's Tip Me button. It loads last and only with internet, so the page never waits for it.
