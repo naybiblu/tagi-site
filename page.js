@@ -31,6 +31,29 @@
   each(document.querySelectorAll('a[href^="#"]'), function (link) { link.addEventListener('click', function () { setTimeout(reveal); }); });
   reveal();
 
+  // The buttons at the bottom right glide to the top or to the list of contents, in half a second on every page. The links still do
+  // their own work, so Back returns to the same place. Someone who wants less motion is there at once.
+  each(document.querySelectorAll('.fixed-buttons a[href^="#"]'), function (link) {
+    link.addEventListener('click', function () {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var from = window.pageYOffset;
+      var top = document.getElementById(link.hash.slice(1)).getBoundingClientRect().top + from;
+      var to = Math.max(0, top - (parseFloat(window.getComputedStyle(page).scrollPaddingTop) || 0));
+      var began = 0;
+      var stopped = false;
+      var stop = function () { stopped = true; };
+      var hands = ['wheel', 'touchstart', 'keydown'];
+      hands.forEach(function (name) { window.addEventListener(name, stop, { passive: true }); });
+      window.requestAnimationFrame(function step(now) {
+        began = began || now;
+        var done = Math.min(1, (now - began) / 500);
+        if (!stopped) window.scrollTo(0, from + (to - from) * (0.5 - Math.cos(Math.PI * done) / 2)); // slow, fast, slow
+        if (!stopped && done < 1) window.requestAnimationFrame(step);
+        else hands.forEach(function (name) { window.removeEventListener(name, stop); });
+      });
+    });
+  });
+
   // In the list on the left, the part you are reading is marked.
   var list = document.querySelector('.legal .wide');
   var links = list ? Array.prototype.slice.call(list.querySelectorAll('a')) : [];
