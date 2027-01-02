@@ -3,6 +3,13 @@
   var page = document.documentElement;
   var each = function (list, fn) { Array.prototype.forEach.call(list, fn); };
 
+  // The year at the bottom of every page follows the calendar, so it turns by itself on January 1. Without this file, the year the
+  // site was last built stays. A clock set in the past never takes the year back.
+  each(document.querySelectorAll('.rock .year'), function (year) {
+    var now = new Date().getFullYear();
+    if (now > Number(year.textContent)) year.textContent = now;
+  });
+
   // On a phone, the parts of the guide that few people need are closed until someone opens them.
   if (window.innerWidth < 900) {
     each(document.querySelectorAll('section.rare'), function (part) {
